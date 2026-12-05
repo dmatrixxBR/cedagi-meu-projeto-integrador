@@ -1,0 +1,32 @@
+name: ams-lab02-completo
+
+services:
+  banco:
+    image: pgvector/pgvector:0.8.6-pg16
+    ports: ["127.0.0.1:5432:5432"]
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: projeto
+    volumes:
+      - dados-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d projeto"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    restart: unless-stopped
+
+  app:
+    build:
+      context: ..
+    command: ["python", "-m", "ams.demo_banco"]
+    environment:
+      BANCO_URL: postgresql://postgres:${POSTGRES_PASSWORD}@banco:5432/projeto
+    depends_on:
+      banco:
+        condition: service_healthy
+    restart: "no"
+
+volumes:
+  dados-postgres:
