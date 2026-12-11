@@ -24,6 +24,7 @@ app = FastAPI(
 CONFIG = carregar_config()
 
 
+@app.get("/health")
 @app.get("/saude")
 def saude() -> dict[str, str]:
     """Endpoint de verificação: a API está de pé e em que modo está."""
