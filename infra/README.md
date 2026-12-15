@@ -16,30 +16,30 @@ Este guia registra o que foi implementado, como executar a entrega e como explic
 
 Pré-requisitos: Podman Desktop iniciado (ou Docker Desktop), Compose e acesso à internet na primeira construção das imagens. Rode os comandos a partir da raiz do repositório clonado.
 
-O arquivo `docker-compose.yml` fica na raiz, então um clone limpo pode iniciar o ambiente sem preparação adicional. Os valores demonstrativos definidos como padrão no Compose são suficientes para uso local. Se existir um `.env` na raiz, o Compose o carrega automaticamente; as variáveis do AO1 usam o prefixo `AO1_` para não colidir com configurações gerais do projeto. Consulte [`infra/.env.example`](.env.example) para personalizar o stack; não sobrescreva um `.env` que já exista.
+O arquivo de orquestração é `infra/docker-compose.yml`. Em um clone novo, crie `infra/.env` a partir do exemplo: `Copy-Item infra/.env.example infra/.env` no PowerShell ou `cp infra/.env.example infra/.env` em macOS/Linux. O arquivo `.env` é ignorado pelo Git. Os valores demonstrativos do exemplo bastam para executar localmente; as variáveis AO1 usam o prefixo `AO1_` para não colidir com as configurações gerais do projeto. Não sobrescreva um `.env` que já exista.
 
 Os valores de exemplo servem apenas para demonstração local. Troque as credenciais antes de usar em qualquer ambiente compartilhado. Para usar um arquivo de configuração separado, passe-o com `--env-file`.
 
-Suba o stack em segundo plano e construa a imagem da API:
+Suba o stack e construa a imagem da API; `--wait` só retorna quando os serviços com healthcheck estiverem saudáveis:
 
 ```sh
-podman compose up -d --build
-podman compose ps
+podman compose -f infra/docker-compose.yml up --wait --build
+podman compose -f infra/docker-compose.yml ps
 ```
 
-Com Docker, substitua `podman compose` por `docker compose`. O `--wait` foi evitado neste ambiente: a versão local do `podman-compose` continuou anexada mesmo após os healthchecks responderem. Por isso, o roteiro usa modo destacado e validações explícitas.
+Com Docker, substitua `podman compose` por `docker compose`.
 
 ## 2. Entender os serviços
 
-| Serviço | Função | Acesso neste ambiente |
+| Serviço | Função | Healthcheck e limite |
 |---|---|---|
-| `banco` | PostgreSQL 16 com a extensão pgvector; guarda os textos, caminhos e vetores | `localhost:5433` no host; `banco:5432` dentro da rede Compose |
-| `objetos` | MinIO, armazenamento de objetos compatível com S3 | `objetos:9000` apenas dentro da rede Compose; nenhuma porta do host é publicada |
-| `api` | Imagem da aplicação; prepara a tabela e os 50 trechos antes de iniciar o FastAPI | `http://127.0.0.1:8000`; verificação simples em `/health` |
+| `banco` | PostgreSQL 16 com pgvector; guarda textos, caminhos e vetores | `pg_isready` confirma que o PostgreSQL aceita conexões. Não confirma a extensão nem os dados; o verificador testa esses itens. Acesso: `127.0.0.1:5433` no host e `banco:5432` no Compose. |
+| `objetos` | MinIO, armazenamento de objetos compatível com S3 | `/minio/health/ready` confirma prontidão do serviço. Não confirma credenciais, bucket ou leitura/escrita; o verificador faz uma gravação e leitura. Acesso interno em `objetos:9000`, sem porta publicada no host. |
+| `api` | Prepara tabela e 50 trechos, depois inicia o FastAPI | Uma requisição HTTP a `/health` confirma que a API atende. Não prova que banco e armazenamento funcionam; o verificador checa as dependências. Acesso: `http://127.0.0.1:8000`. |
 
-A porta `5433` evita conflito com o PostgreSQL do laboratório anterior, que já usa `5432`. O MinIO não publica portas no host, evitando o conflito encontrado na porta `9002`; a API conversa com ele pelo nome do serviço `objetos`. Volumes nomeados preservam os dados entre reinicializações.
+A porta `5433` evita conflito com o PostgreSQL do laboratório anterior, que já usa `5432`. A API conversa com os outros serviços pelos nomes `banco` e `objetos`. Volumes nomeados preservam os dados entre reinicializações.
 
-O [`docker-compose.yml`](../docker-compose.yml) define healthchecks para os três serviços. `depends_on` aguarda banco e armazenamento saudáveis antes de iniciar a API. Isso verifica prontidão básica; não substitui os testes funcionais do próximo passo.
+O [`docker-compose.yml`](docker-compose.yml) define healthchecks para os três serviços. `depends_on` aguarda banco e armazenamento saudáveis antes de iniciar a API. Isso verifica prontidão básica; não substitui os testes funcionais abaixo.
 
 ## 3. Verificar cada componente
 
@@ -54,17 +54,23 @@ Resposta observada: `{"status":"ok","modo":"offline"}`. Essa rota confirma que a
 Execute o verificador completo dentro do serviço da API:
 
 ```sh
-podman compose exec -T api python scripts/verifica_stack.py
+podman compose -f infra/docker-compose.yml exec -T api python scripts/verifica_stack.py
 ```
 
 Ele faz quatro verificações: resposta HTTP da API; conexão com PostgreSQL; extensão `vector` ativa e exatamente 50 trechos AI4I; gravação e leitura de um objeto temporário no bucket `ams`, removido ao final. Cada linha mostra `OK` ou `FALHOU` e, em caso de falha, sugere o próximo diagnóstico.
 
 Resultado observado nesta execução: **4/4 verificações aprovadas**. O código de saída é diferente de zero se qualquer verificação falhar.
 
+Na primeira inspeção do clone temporário, `banco` e `objetos` apareciam como `Up 25 seconds (healthy)`; `api`, como `Up 18 seconds (healthy)`. O verificador confirmou HTTP 200, conexão PostgreSQL, extensão `vector` com 50 trechos e gravação/leitura no bucket `ams`. A rota do host respondeu `{"status":"ok","modo":"offline"}`.
+
+Também simulei uma falha sem parar o MinIO, sobrescrevendo `OBJETOS_URL` apenas no processo do verificador com `http://127.0.0.1:9`. Os três primeiros itens passaram; o quarto imprimiu `FALHOU — Armazenamento de objetos (EndpointConnectionError)`, indicou conferir URL, credenciais e healthcheck, e o processo saiu com código 1.
+
+Antes de acertar a instalação neste Windows, o Podman informou: `WSL version 2.5.1 or later is required to run Podman. Please upgrade WSL with: wsl --update`. Depois da atualização do WSL, faltava o provedor Compose, com a mensagem `exec: "docker-compose": executable file not found in %PATH%` e `exec: "podman-compose": executable file not found in %PATH%`. A máquina foi liberada instalando Docker Compose portátil 5.8.1 pelo WinGet; não foi necessário instalar Docker Desktop.
+
 ## 4. Executar a busca top-5
 
 ```sh
-podman compose exec -T api python scripts/busca_similaridade.py
+podman compose -f infra/docker-compose.yml exec -T api python scripts/busca_similaridade.py
 ```
 
 Na inicialização, `scripts/preparar_stack.py` lê os primeiros 50 registros de `data/amostra/ai4i2020.csv`, cria a extensão e a tabela se necessário, cria um índice HNSW e atualiza os registros de forma idempotente. O bucket S3 também é garantido nesse passo. A amostra tem 200 registros; a entrega carrega deliberadamente 50.
@@ -88,7 +94,7 @@ Para manter a demonstração reproduzível e sem baixar um modelo, `src/ams/busc
 Para parar os serviços e preservar os volumes:
 
 ```sh
-podman compose down
+podman compose -f infra/docker-compose.yml down
 ```
 
 Não acrescente `-v` se quiser conservar o banco e os objetos. Para iniciar novamente, use o comando `up -d --build` da etapa 1.
@@ -99,4 +105,4 @@ Não acrescente `-v` se quiser conservar o banco e os objetos. Para iniciar nova
 
 ## Limites da validação
 
-A validação foi feita no workspace atual, com Podman, e não por clonagem limpa em outra máquina. O `pytest` não foi executado porque o interpretador Python selecionado no host não tem pytest instalado; a construção da imagem, o endpoint, as quatro verificações funcionais e a busca top-5 foram executados com sucesso dentro do stack.
+Além do checkout principal, o procedimento foi repetido em um clone local temporário, sem `.env` na raiz: o arquivo `infra/.env` foi criado a partir do exemplo, o stack subiu com `--wait`, as quatro verificações passaram e a busca retornou os cinco vizinhos. Como as mudanças ainda estão na cópia de trabalho, repita o mesmo roteiro após publicar o commit para validar o clone remoto que será entregue. O `pytest` geral não foi executado; ele não faz parte deste critério de aceite.
