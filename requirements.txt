@@ -38,3 +38,9 @@ ruff==0.16.4
 
 # Notebooks locais (quem preferir pode usar o Google Colab)
 jupyterlab==4.6.3
+
+# Driver do PostgreSQL para o Laboratório D4-02
+psycopg[binary]==3.3.9
+
+# Armazenamento de objetos compatível com S3 (AO1)
+boto3==1.44.23

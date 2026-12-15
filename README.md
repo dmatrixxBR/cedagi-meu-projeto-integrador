@@ -51,6 +51,17 @@ powershell -ExecutionPolicy Bypass -File scripts\setup-windows.ps1
 
 Em macOS/Linux: `bash scripts/setup-unix.sh`.
 
+## Ambiente da D4-AO1
+
+O Compose da entrega fica na raiz e constrói o `Dockerfile` automaticamente. Depois de clonar, inicie o ambiente com:
+
+```sh
+docker compose up -d --build
+docker compose exec -T api python scripts/verifica_stack.py
+```
+
+Com Podman, use `podman compose` no lugar de `docker compose`. O roteiro completo, os serviços e a demonstração da busca vetorial estão em [`infra/README.md`](infra/README.md).
+
 ## Como executar — os três comandos
 
 Na raiz do repositório, depois da instalação (funcionam no PowerShell sem
