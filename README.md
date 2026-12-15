@@ -53,14 +53,14 @@ Em macOS/Linux: `bash scripts/setup-unix.sh`.
 
 ## Ambiente da D4-AO1
 
-O Compose da entrega fica na raiz e constrói o `Dockerfile` automaticamente. Depois de clonar, inicie o ambiente com:
+O Compose da entrega fica em `infra/docker-compose.yml`. Em um clone novo, crie `infra/.env` (`Copy-Item infra/.env.example infra/.env` no PowerShell ou `cp infra/.env.example infra/.env` em macOS/Linux) e suba o stack com um comando:
 
 ```sh
-docker compose up -d --build
-docker compose exec -T api python scripts/verifica_stack.py
+docker compose -f infra/docker-compose.yml up --wait --build
+docker compose -f infra/docker-compose.yml exec api python scripts/verifica_stack.py
 ```
 
-Com Podman, use `podman compose` no lugar de `docker compose`. O roteiro completo, os serviços e a demonstração da busca vetorial estão em [`infra/README.md`](infra/README.md).
+Com Podman, use `podman compose` no lugar de `docker compose`. O roteiro completo, as verificações de saúde e a demonstração da busca vetorial estão em [`infra/README.md`](infra/README.md).
 
 ## Como executar — os três comandos
 
