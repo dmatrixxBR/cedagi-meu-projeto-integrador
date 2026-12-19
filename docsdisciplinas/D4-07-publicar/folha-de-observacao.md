@@ -5,22 +5,27 @@ sustenta.** Respondidas por escrito, fazem parte da entrega.
 
 **1. Quanto tempo levou do envio até a primeira resposta?**
 
-______ min ______ s — (do `Deploy` à primeira resposta da rota de saúde)
+Na gravação oficial de referência (04/09/2026), a construção chegou a `LIVE`
+em **31 s**; a primeira resposta externa de `/health` foi HTTP 200 em
+**2,31 s**. Esses tempos são da referência, não do meu deploy.
 
 &nbsp;
 
 **2. Deixe parado e volte: quanto demorou para acordar?**
 
-______ s — (o despertar é o número que entra na conta da tarde como custo de
-latência; no roteiro 1, deixe o serviço passar os 15 minutos)
+Na gravação oficial, após 17 e 25 min o serviço ainda respondeu em cerca de
+3 s. Após cerca de 11 h, a primeira chamada levou **23,753 s** e a seguinte
+**2,297 s**. É a observação da referência; não medi o despertar da minha
+instância.
 
 &nbsp;
 
 **3. O que aparece no registro de saída quando algo falha?**
 
-(Cole um trecho do registro do provedor numa falha real — a primeira
-construção quebrada serve — e escreva por que o registro é o único instrumento
-de diagnóstico de quem publica.)
+Na publicação oficial de referência, o Render registrou `update_failed`; a
+causa reproduzida foi `KeyError: 'OBJETOS_URL'` durante a subida, antes de
+`/health` existir. O log permitiu localizar a falha no startup. Isso é da
+gravação do pacote; meu deploy não teve essa falha.
 
 &nbsp;
 
