@@ -17,6 +17,12 @@ O teste mostrou `pronto=false` nas duas execuções porque o container de teste 
 
 ## Publicação no Render
 
-Ainda falta conectar o repositório ao Render, criar o Web Service e confirmar a rota anônima. O repositório é público e a branch de trabalho atual é `feature/semana-02-cpu-nuvem-ia`; não envie `.env` ou chaves. No Render, selecionar este repositório e essa branch, escolher **Docker**, deixar o provedor definir `PORT` e usar `/health` para a verificação. Sem `BANCO_URL` remoto, a API deve permanecer acessível e indicar `banco: falhou` no JSON.
+O serviço foi publicado a partir da branch `feature/semana-02-cpu-nuvem-ia`, com **Docker** como ambiente de build e sem importar um `.env`. A URL registrada é [`https://cedagi-meu-projeto-integrador.onrender.com/health`](https://cedagi-meu-projeto-integrador.onrender.com/health). A captura enviada mostra a rota aberta em Navegação Privada, com a resposta:
 
-Não registrei uma URL, tempo de primeira publicação, despertar nem logs de falha desta conta: esses dados só podem ser observados depois de acessar o painel autenticado do Render. Não provoquei uma falha artificial para preencher a folha. Quando o serviço estiver criado, abrir `https://<servico>.onrender.com/health` em aba anônima, copiar a resposta e medir o primeiro despertar após o período de inatividade. Registrar também o trecho de log de uma falha real, se ocorrer; o pacote oferece gravações de referência identificadas como tal, não como observações desta publicação.
+```json
+{"pronto":false,"detalhe":{"api":"ok","banco":"falhou"}}
+```
+
+Isso confirma acesso público à API sem sessão autenticada. O banco falhou porque não foi configurada uma `BANCO_URL` de banco gerenciado; a resposta da rota de saúde é a esperada para essa configuração e satisfaz o critério de disponibilidade do laboratório. A URL de banco do Compose ou do `.env` local não deve ser copiada para o provedor.
+
+A folha já registra URL, acesso em navegação privada e estado do banco. Ainda faltam o tempo entre o deploy e a primeira resposta, o tempo de despertar após a inatividade e um trecho de log de falha real, caso ocorra. Esses valores não aparecem na captura; não foram substituídos por dados da gravação de referência nem por uma falha provocada artificialmente.
