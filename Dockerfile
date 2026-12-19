@@ -1,18 +1,17 @@
 FROM python:3.12 AS construcao
-
 WORKDIR /app
-
 COPY requirements.txt .
 RUN mkdir -p /instalado && pip install --no-cache-dir --prefix=/instalado -r requirements.txt
 
 FROM python:3.12-slim
-
 WORKDIR /app
-
 COPY --from=construcao /instalado /usr/local
-COPY api/ /app/api/
-COPY src/ /app/src/
-COPY scripts/ /app/scripts/
-COPY data/amostra/ /app/data/amostra/
-ENV PYTHONPATH=/app/src
-CMD ["uvicorn", "api.principal:app", "--host", "0.0.0.0", "--port", "8000"]
+COPY src/ ./src/
+COPY api/ ./api/
+COPY scripts/ ./scripts/
+COPY data/amostra/ ./data/amostra/
+COPY servidor.py .
+ENV PYTHONPATH=/app/src \
+	PYTHONUNBUFFERED=1
+EXPOSE 8000
+CMD ["python", "servidor.py"]
