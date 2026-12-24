@@ -1,0 +1,62 @@
+{
+  "id": "fluxoDecisaoDemo02",
+  "name": "fluxo-decisao",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "decisao",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "0a1b2c3d-0000-4000-8000-000000000001",
+      "name": "Recebe",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-260, 0],
+      "webhookId": "0a1b2c3d-0000-4000-8000-000000000001"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:8000/decidir",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ texto: $json.body.texto, prioridade: $json.body.prioridade || 3 }) }}",
+        "options": {}
+      },
+      "id": "0a1b2c3d-0000-4000-8000-000000000002",
+      "name": "Chama",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-20, 0]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO decisoes (texto, decisao, fonte) VALUES ($1, $2, $3)",
+        "options": {
+          "queryReplacement": "={{ [$('Recebe').item.json.body.texto, $json.decisao, $json.fonte] }}"
+        }
+      },
+      "id": "0a1b2c3d-0000-4000-8000-000000000003",
+      "name": "Grava",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [220, 0]
+    }
+  ],
+  "connections": {
+    "Recebe": {
+      "main": [[{ "node": "Chama", "type": "main", "index": 0 }]]
+    },
+    "Chama": {
+      "main": [[{ "node": "Grava", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" },
+  "meta": {
+    "instanceId": "demonstracao-02-d4"
+  },
+  "tags": []
+}

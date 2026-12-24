@@ -16,7 +16,6 @@ VM Podman configurada com **4 GiB**. O container do modelo usava **2,536 GB**
 antes da chamada de observação e **2,543 GB** logo depois. Na origem API usei
 a gravação do pacote; não houve inferência remota nem consumo de um serviço de
 API medido nesta máquina.
-
 &nbsp;
 
 **3. A qualidade das respostas foi distinguível, no seu domínio?**
