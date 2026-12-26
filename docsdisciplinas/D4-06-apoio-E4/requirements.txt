@@ -1,0 +1,6 @@
+# Dependencias da Demonstracao 02 — as mesmas versoes fixadas no projeto de
+# referencia da disciplina. O `demonstrar.py` chama o modelo por HTTP e envia
+# o rastro pela norma aberta; os dois destinos usam o MESMO exportador.
+httpx==0.28.1
+opentelemetry-sdk==1.29.0
+opentelemetry-exporter-otlp-proto-http==1.29.0

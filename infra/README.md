@@ -1,12 +1,52 @@
-# Entrega D4-AO1: infraestrutura e busca vetorial
+# Infraestrutura local — D4-AO1 e D4-09
 
-Este guia registra o que foi implementado, como executar a entrega e como explicar cada parte. O cenário usa o domínio de manutenção industrial AI4I já adotado pelo projeto.
+Este guia registra como executar a infraestrutura e explicar cada parte. O
+Compose final mantém a busca vetorial AI4I e reúne seis serviços: PostgreSQL com
+pgvector, MinIO, Ollama, n8n, Phoenix e a API AMS.
 
-## Os cinco itens avaliados
+## Perfil completo D4-09
+
+O arquivo `infra/.env.example` documenta as variáveis. Em um clone novo, copie-o
+sem sobrescrever configuração existente. O configurador cria uma chave local
+para o n8n somente se ela estiver ausente ou vazia; ele não mostra o segredo:
+
+```sh
+cp -n infra/.env.example infra/.env
+python3 scripts/configurar_chave_n8n.py
+podman machine start
+podman compose --env-file infra/.env -f infra/docker-compose.yml up -d --build --wait
+podman compose --env-file infra/.env -f infra/docker-compose.yml ps
+podman compose --env-file infra/.env -f infra/docker-compose.yml exec -T api python scripts/verifica_stack.py
+```
+
+Não mostre o `.env` na gravação. A VM Podman deste Mac tem 4 GiB; para executar
+inferência Ollama junto aos seis serviços, configure 8 GiB no Podman Desktop.
+O Compose mantém a API publicada (`api.principal`) com `/health`, `/docs`,
+`/decidir` e o roteador `/tools` vazio. A rota de decisão continua determinística;
+Ollama é um serviço local independente e não é chamado por `/decidir`.
+
+Para baixar e executar o modelo medido no Lab05 (a primeira transferência pode
+demorar):
+
+```sh
+podman compose --env-file infra/.env -f infra/docker-compose.yml exec modelo ollama pull qwen2.5:3b-instruct-q4_K_M
+podman compose --env-file infra/.env -f infra/docker-compose.yml exec modelo ollama list
+podman compose --env-file infra/.env -f infra/docker-compose.yml exec modelo ollama run qwen2.5:3b-instruct-q4_K_M "Responda apenas: modelo local ativo."
+```
+
+Os dados persistem nos volumes. Para parar sem apagá-los, use
+`podman compose --env-file infra/.env -f infra/docker-compose.yml down`; não
+acrescente `-v`.
+
+## Histórico da AO1 — cinco itens avaliados
+
+As seções abaixo preservam o registro da execução AO1 de três serviços. Para a
+entrega final D4-09, use o perfil completo no início deste README; as contagens
+4/4 e os comandos antigos são evidência histórica, não validação da stack atual.
 
 | Item | Implementação | Como demonstrar |
 |---|---|---|
-| Compose | PostgreSQL com pgvector, MinIO compatível com S3 e API; volumes persistentes, rede interna, dependências por healthcheck e portas locais | Subir os serviços e executar `scripts/verifica_stack.py` |
+| Compose | Seis serviços, volumes persistentes, rede interna, healthchecks e portas locais | Subir os serviços e executar `scripts/verifica_stack.py` |
 | Dockerfile | Build multiestágio: dependências são instaladas no estágio de construção e copiadas para uma imagem Python enxuta | Conferir o [`Dockerfile`](../Dockerfile); o Compose raiz constrói essa imagem |
 | Guia | Este passo a passo em `infra/README.md` | Explicar os comandos, os serviços e os resultados abaixo |
 | Verificador | Teste item a item da API, PostgreSQL, extensão/dados pgvector e armazenamento de objetos | Executar `scripts/verifica_stack.py`; código de saída zero indica aprovação |

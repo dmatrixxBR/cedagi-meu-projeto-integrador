@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 import urllib.request
@@ -17,7 +18,22 @@ def verificar_api() -> str:
     with urllib.request.urlopen("http://127.0.0.1:8000/health", timeout=3) as resposta:
         if resposta.status != 200:
             raise RuntimeError("a rota /health não respondeu HTTP 200")
-        return "API respondeu HTTP 200 em /health"
+        estado = json.loads(resposta.read())
+        if estado.get("pronto") is not True:
+            raise RuntimeError("a API respondeu, mas não está pronta")
+    with urllib.request.urlopen("http://127.0.0.1:8000/docs", timeout=3) as resposta:
+        if resposta.status != 200:
+            raise RuntimeError("a documentação /docs não respondeu HTTP 200")
+    requisicao = urllib.request.Request(
+        "http://127.0.0.1:8000/decidir",
+        data=b'{"texto":"verificacao da API","prioridade":2}',
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(requisicao, timeout=3) as resposta:
+        if resposta.status != 200:
+            raise RuntimeError("a rota /decidir não respondeu HTTP 200")
+    return "API pronta: /health, /docs e /decidir responderam"
 
 
 def verificar_banco() -> str:
@@ -68,12 +84,64 @@ def verificar_objetos() -> str:
     return f"bucket {bucket}: gravação e leitura confirmadas no serviço objetos"
 
 
+def verificar_modelo() -> str:
+    with urllib.request.urlopen("http://modelo:11434/api/tags", timeout=5) as resposta:
+        if resposta.status != 200:
+            raise RuntimeError("Ollama não respondeu HTTP 200")
+    return "servidor Ollama respondeu; a presença do modelo é conferida com ollama list"
+
+
+def verificar_automacao() -> str:
+    with urllib.request.urlopen("http://automacao:5678/healthz", timeout=5) as resposta:
+        if resposta.status != 200:
+            raise RuntimeError("n8n não respondeu HTTP 200 em /healthz")
+    return "n8n respondeu em /healthz"
+
+
+def verificar_rastros() -> str:
+    with urllib.request.urlopen("http://rastros:6006/", timeout=5) as resposta:
+        if resposta.status != 200:
+            raise RuntimeError("Phoenix não respondeu HTTP 200")
+    return "Phoenix respondeu na porta 6006"
+
+
 def main() -> int:
     verificacoes: list[tuple[str, Callable[[], str], str]] = [
-        ("API", verificar_api, "Confira os logs com `podman compose logs api` na raiz do projeto."),
-        ("PostgreSQL", verificar_banco, "Confira BANCO_URL e aguarde o healthcheck do serviço banco."),
-        ("pgvector e dados", verificar_pgvector, "Confira os logs da API; ela prepara a extensão e carrega os trechos ao iniciar."),
-        ("Armazenamento de objetos", verificar_objetos, "Confira OBJETOS_URL, as credenciais e o healthcheck do serviço objetos."),
+        (
+            "API",
+            verificar_api,
+            "Confira os logs com `podman compose logs api` na raiz do projeto.",
+        ),
+        (
+            "PostgreSQL",
+            verificar_banco,
+            "Confira BANCO_URL e aguarde o healthcheck do serviço banco.",
+        ),
+        (
+            "pgvector e dados",
+            verificar_pgvector,
+            "Confira os logs da API; ela prepara a extensão e carrega os trechos.",
+        ),
+        (
+            "Armazenamento de objetos",
+            verificar_objetos,
+            "Confira OBJETOS_URL, credenciais e healthcheck do serviço objetos.",
+        ),
+        (
+            "Modelo local",
+            verificar_modelo,
+            "Confira o healthcheck; `ollama list` verifica se o modelo foi baixado.",
+        ),
+        (
+            "Automação",
+            verificar_automacao,
+            "Confira AO1_N8N_ENCRYPTION_KEY e os logs do serviço automacao.",
+        ),
+        (
+            "Observabilidade",
+            verificar_rastros,
+            "Confira os logs e o healthcheck do serviço rastros.",
+        ),
     ]
     falhas = 0
     for indice, (nome, verificacao, instrucao) in enumerate(verificacoes, start=1):

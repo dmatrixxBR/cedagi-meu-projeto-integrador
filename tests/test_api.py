@@ -81,6 +81,22 @@ def test_docs_abrem(cliente_offline: TestClient) -> None:
     assert resposta.status_code == 200
 
 
+def test_api_publicada_tem_tools_vazio_docs_e_decisao() -> None:
+    from api.principal import app as app_publicada
+    from api.principal import roteador
+
+    cliente = TestClient(app_publicada)
+    assert roteador.prefix == "/tools"
+    assert roteador.routes == []
+    assert cliente.get("/docs").status_code == 200
+    resposta = cliente.post(
+        "/decidir",
+        json={"texto": "avaliar manutenção", "prioridade": 2},
+    )
+    assert resposta.status_code == 200
+    assert resposta.json()["fonte"] == "linha de base AMS por prioridade"
+
+
 def test_readme_da_api_existe_e_cobre_o_basico() -> None:
     raiz = Path(__file__).resolve().parents[1]
     conteudo = (raiz / "README-API.md").read_text(encoding="utf-8")

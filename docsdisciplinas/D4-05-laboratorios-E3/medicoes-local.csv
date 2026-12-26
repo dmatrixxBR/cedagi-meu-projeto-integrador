@@ -1,0 +1,24 @@
+# origem: local | medido em: 2026-12-18T20:17:53-03:00
+# protocolo: unidade=tokens | latencia inclui: só a chamada | percentis=interpolado | premissa=1 chamada por vez
+pergunta,origem,modelo,latencia_ms,tamanho_resposta,momento
+P01,local,qwen2.5:3b-instruct-q4_K_M,942,43,2026-12-18T20:17:07-03:00
+P02,local,qwen2.5:3b-instruct-q4_K_M,1406,109,2026-12-18T20:17:08-03:00
+P03,local,qwen2.5:3b-instruct-q4_K_M,2739,307,2026-12-18T20:17:09-03:00
+P04,local,qwen2.5:3b-instruct-q4_K_M,2598,302,2026-12-18T20:17:12-03:00
+P05,local,qwen2.5:3b-instruct-q4_K_M,6450,736,2026-12-18T20:17:15-03:00
+P06,local,qwen2.5:3b-instruct-q4_K_M,2714,343,2026-12-18T20:17:21-03:00
+P07,local,qwen2.5:3b-instruct-q4_K_M,1195,84,2026-12-18T20:17:24-03:00
+P08,local,qwen2.5:3b-instruct-q4_K_M,1582,131,2026-12-18T20:17:25-03:00
+P09,local,qwen2.5:3b-instruct-q4_K_M,2839,316,2026-12-18T20:17:26-03:00
+P10,local,qwen2.5:3b-instruct-q4_K_M,2917,315,2026-12-18T20:17:29-03:00
+P11,local,qwen2.5:3b-instruct-q4_K_M,1812,183,2026-12-18T20:17:32-03:00
+P12,local,qwen2.5:3b-instruct-q4_K_M,4199,559,2026-12-18T20:17:34-03:00
+P13,local,qwen2.5:3b-instruct-q4_K_M,1613,153,2026-12-18T20:17:38-03:00
+P14,local,qwen2.5:3b-instruct-q4_K_M,928,86,2026-12-18T20:17:40-03:00
+P15,local,qwen2.5:3b-instruct-q4_K_M,2177,161,2026-12-18T20:17:41-03:00
+P16,local,qwen2.5:3b-instruct-q4_K_M,2366,256,2026-12-18T20:17:43-03:00
+P17,local,qwen2.5:3b-instruct-q4_K_M,1281,126,2026-12-18T20:17:45-03:00
+P18,local,qwen2.5:3b-instruct-q4_K_M,2577,307,2026-12-18T20:17:47-03:00
+P19,local,qwen2.5:3b-instruct-q4_K_M,1349,132,2026-12-18T20:17:49-03:00
+P20,local,qwen2.5:3b-instruct-q4_K_M,2786,309,2026-12-18T20:17:51-03:00
+# p50=2271.5 ms | p95=4311.6 ms | definicao=interpolado
