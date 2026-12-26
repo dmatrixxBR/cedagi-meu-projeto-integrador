@@ -40,7 +40,7 @@ services:
     command:
       - sh
       - -c
-      - python scripts/preparar_stack.py && exec uvicorn ams.api:app --host 0.0.0.0 --port 8000
+      - python scripts/preparar_stack.py && exec uvicorn api.principal:app --host 0.0.0.0 --port 8000
     environment:
       AMS_MODO_OFFLINE: "1"
       BANCO_URL: postgresql://postgres:${AO1_POSTGRES_PASSWORD:-troque-esta-senha-local}@banco:5432/projeto
@@ -68,6 +68,54 @@ services:
       start_period: 10s
     restart: unless-stopped
 
+  modelo:
+    image: ollama/ollama:0.33.2
+    volumes:
+      - modelo-ao1:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+
+  automacao:
+    image: n8nio/n8n:2.37.7
+    environment:
+      N8N_ENCRYPTION_KEY: ${AO1_N8N_ENCRYPTION_KEY:?Defina AO1_N8N_ENCRYPTION_KEY em infra/.env}
+      WEBHOOK_URL: http://localhost:5678/
+    ports:
+      - "127.0.0.1:5678:5678"
+    volumes:
+      - automacao-ao1:/home/node/.n8n
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O- http://127.0.0.1:5678/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+  rastros:
+    image: arizephoenix/phoenix:version-20.5.0
+    environment:
+      PHOENIX_WORKING_DIR: /mnt/data
+    ports:
+      - "127.0.0.1:6006:6006"
+    volumes:
+      - rastros-ao1:/mnt/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:6006/', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
 volumes:
   banco-ao1:
   objetos-ao1:
+  modelo-ao1:
+  automacao-ao1:
+  rastros-ao1:
